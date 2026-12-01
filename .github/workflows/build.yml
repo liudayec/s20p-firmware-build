@@ -42,35 +42,49 @@ jobs:
         working-directory: build/openwrt
         run: |
           git log -1 --format='源码: %h %s'
-          ls defconfig/ | head
+          echo "defconfig 列表:"; ls defconfig/
 
       - name: Add third-party feeds
         working-directory: build/openwrt
         run: |
-          {
-            echo 'src-git kiddin9 https://github.com/kiddin9/openwrt-packages.git;main'
-            echo 'src-git oaf https://github.com/destan19/OpenAppFilter.git;master'
-          } >> feeds.conf.default
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
+          # kiddin9 仓库已删除，改用 kenzok8（仍在维护）
+          cat >> feeds.conf.default <<'EOF'
+          src-git kenzok8 https://github.com/kenzok8/openwrt-packages.git;master
+          src-git kenzok8s https://github.com/kenzok8/small-package.git;main
+          src-git lucky666 https://github.com/gdy666/luci-app-lucky.git;main
+          src-git oaf https://github.com/destan19/OpenAppFilter.git;master
+          src-git linkease https://github.com/linkease/luci-app-linkease.git;master
+          EOF
+          git config --global url."https://github.com/".insteadOf "git://github.com/"
+          ./scripts/feeds update -a || true
+          echo "=== feed 目录 ==="
+          ls -d feeds/*/ 2>/dev/null
+
+      - name: Install packages
+        working-directory: build/openwrt
+        run: |
+          ./scripts/feeds install -a || true
+          echo "=== 关键包是否可见 ==="
+          for p in luci-app-lucky luci-app-oaf oaf luci-app-linkease luci-app-zerotier luci-app-msd_lite; do
+            if [ -d "feeds" ] && ./scripts/feeds list -n 2>/dev/null | grep -qx "$p"; then
+              echo "  找到 $p"
+            else
+              echo "  缺失 $p"
+            fi
+          done
 
       - name: Apply config
         working-directory: build/openwrt
         run: |
           cp defconfig/mt7986-ax6000.config .config
           if [ "${{ inputs.mode }}" = "full" ]; then
-            echo "== 追加全量插件 =="
             cat ../extra-packages.config >> .config
           else
-            echo "== 最小验证：只加 lucky =="
-            {
-              echo 'CONFIG_PACKAGE_luci-app-lucky=y'
-              echo 'CONFIG_PACKAGE_lucky=y'
-            } >> .config
+            printf 'CONFIG_PACKAGE_luci-app-lucky=y\nCONFIG_PACKAGE_lucky=y\n' >> .config
           fi
           make defconfig
           echo "=== 启用情况 ==="
-          grep -E '^CONFIG_PACKAGE_(luci-app-lucky|lucky|appfilter|luci-app-oaf|luci-app-linkease)' .config || true
+          grep -E '^CONFIG_PACKAGE_(luci-app-lucky|lucky|oaf|luci-app-oaf)' .config || true
 
       - name: Inject 30dBm EEPROM
         working-directory: build/openwrt
@@ -83,17 +97,15 @@ jobs:
 
       - name: Download sources
         working-directory: build/openwrt
-        run: make download -j8 || make download -j1 V=s
+        run: make download -j8 || make download -j1 V=s || true
 
       - name: Compile
         working-directory: build/openwrt
-        run: |
-          make -j$(nproc) || make -j1 V=s
+        run: make -j$(nproc) || make -j1 V=s
 
       - name: Collect
         working-directory: build/openwrt
         run: |
-          echo "== 产物 =="
           find bin/targets -name '*sysupgrade.bin' -exec ls -lh {} \; || true
           find bin/targets -name '*.manifest' -exec ls -lh {} \; || true
 

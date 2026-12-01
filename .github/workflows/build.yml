@@ -70,14 +70,16 @@ jobs:
           printf 'CONFIG_PACKAGE_lucky=y\n' >> .config
           printf 'CONFIG_PACKAGE_luci-app-lucky=y\n' >> .config
           if [ "${{ inputs.mode }}" = "full" ]; then
-            printf 'CONFIG_PACKAGE_oaf=y\n' >> .config
-            printf 'CONFIG_PACKAGE_open-app-filter=y\n' >> .config
+            # real package names in destan19/OpenAppFilter:
+            #   oaf/ -> kmod-oaf (KernelPackage), open-app-filter/ -> appfilter
+            printf 'CONFIG_PACKAGE_kmod-oaf=y\n' >> .config
+            printf 'CONFIG_PACKAGE_appfilter=y\n' >> .config
             printf 'CONFIG_PACKAGE_luci-app-oaf=y\n' >> .config
             printf 'CONFIG_PACKAGE_luci-i18n-oaf-zh-cn=y\n' >> .config
           fi
           make defconfig
           echo "=== enabled ==="
-          grep -E '^CONFIG_PACKAGE_(lucky|luci-app-lucky|oaf|open-app-filter|luci-app-oaf)' .config || echo "  NONE ENABLED"
+          grep -E '^CONFIG_PACKAGE_(lucky|luci-app-lucky|kmod-oaf|appfilter|luci-app-oaf)' .config || echo "  NONE ENABLED"
           echo "=== total =y ==="
           grep -c '=y$' .config
 

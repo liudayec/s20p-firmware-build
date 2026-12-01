@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: '构建模式'
+        description: '鏋勫缓妯″紡'
         type: choice
         options: [minimal, full]
         default: full
       include_30dbm:
-        description: '打包 30dBm 无线功率表'
+        description: '鎵撳寘 30dBm 鏃犵嚎鍔熺巼琛?
         type: boolean
         default: true
 
@@ -42,8 +42,13 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
           df -h /
-          sudo fallocate -l 6G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=6144
-          sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+          # runner 自带 /swapfile，换路径，且已启用则跳过
+          if ! swapon --show | grep -q '^/'; then
+            sudo rm -f /swap-extra
+            sudo fallocate -l 6G /swap-extra || sudo dd if=/dev/zero of=/swap-extra bs=1M count=6144
+            sudo chmod 600 /swap-extra
+            sudo mkswap /swap-extra && sudo swapon /swap-extra
+          fi
           free -h
 
       - name: Add ONLY needed feeds
@@ -53,11 +58,11 @@ jobs:
           src-git lucky666 https://github.com/gdy666/luci-app-lucky.git;main
           src-git oaf https://github.com/destan19/OpenAppFilter.git;master
           EOF
-          # 只更新这两个，不碰其它 feed
+          # 鍙洿鏂拌繖涓や釜锛屼笉纰板叾瀹?feed
           ./scripts/feeds update lucky666 oaf
           ./scripts/feeds install -f -p lucky666 luci-app-lucky || ./scripts/feeds install luci-app-lucky
           ./scripts/feeds install -f -p oaf oaf luci-app-oaf open-app-filter || true
-          echo "=== feeds 目录 ==="
+          echo "=== feeds 鐩綍 ==="
           ls -d feeds/*/
 
       - name: Apply config
@@ -71,13 +76,12 @@ jobs:
           else
             printf 'CONFIG_PACKAGE_lucky=y\nCONFIG_PACKAGE_luci-app-lucky=y\n' >> .config
           fi
-          # 严禁把 feed 里其它包编进来
-          make defconfig
-          echo "=== 是否启用 ==="
-          grep -E '^CONFIG_PACKAGE_(lucky|luci-app-lucky|oaf|open-app-filter|luci-app-oaf)' .config || echo "  未启用（包名或 feed 有问题）"
-          echo "=== 总启用包数 ==="
+          # 涓ョ鎶?feed 閲屽叾瀹冨寘缂栬繘鏉?          make defconfig
+          echo "=== 鏄惁鍚敤 ==="
+          grep -E '^CONFIG_PACKAGE_(lucky|luci-app-lucky|oaf|open-app-filter|luci-app-oaf)' .config || echo "  鏈惎鐢紙鍖呭悕鎴?feed 鏈夐棶棰橈級"
+          echo "=== 鎬诲惎鐢ㄥ寘鏁?==="
           grep -c '=y$' .config
-          echo "=== 递归依赖检查 ==="
+          echo "=== 閫掑綊渚濊禆妫€鏌?==="
           grep -c 'recursive dependency' tmp/.config-package.in 2>/dev/null || echo 0
 
       - name: Inject 30dBm EEPROM
@@ -95,7 +99,7 @@ jobs:
       - name: Compile
         working-directory: build/openwrt
         run: |
-          # 限制并发，避免 OOM；失败时用单线程复跑拿到真实错误
+          # 闄愬埗骞跺彂锛岄伩鍏?OOM锛涘け璐ユ椂鐢ㄥ崟绾跨▼澶嶈窇鎷垮埌鐪熷疄閿欒
           make -j4 || make -j1 V=s
 
       - name: Collect

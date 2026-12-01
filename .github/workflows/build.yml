@@ -56,9 +56,10 @@ jobs:
         run: |
           printf 'src-git lucky666 https://github.com/gdy666/luci-app-lucky.git;main\n' >> feeds.conf.default
           printf 'src-git oaf https://github.com/destan19/OpenAppFilter.git;master\n' >> feeds.conf.default
-          ./scripts/feeds update lucky666 oaf
-          ./scripts/feeds install -p lucky666 luci-app-lucky || true
-          ./scripts/feeds install -p oaf oaf luci-app-oaf open-app-filter || true
+          # standard feeds MUST be fully updated (luci/packages/...), otherwise
+          # default-settings cannot resolve "luci" and opkg install fails with 255
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
           echo "=== feeds dirs ==="
           ls -d feeds/*/
 
@@ -109,5 +110,6 @@ jobs:
           path: |
             build/openwrt/bin/targets/**/*sysupgrade.bin
             build/openwrt/bin/targets/**/*.manifest
+            build/openwrt/logs/**
           if-no-files-found: warn
           retention-days: 14

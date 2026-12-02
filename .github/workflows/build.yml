@@ -110,6 +110,17 @@ jobs:
           echo "=== must contain supergateway_s20p ==="
           ls bin/targets/mediatek/filogic/*supergateway_s20p*sysupgrade.bin || {
             echo "ERROR: no S20P image was produced"; exit 1; }
+          echo "=== required packages must all be in manifest ==="
+          M=$(ls bin/targets/mediatek/filogic/*.manifest | head -1)
+          MISS=0
+          for p in luci-app-openclash luci-app-passwall luci-app-daede \
+                   luci-theme-aurora luci-app-authshield luci-app-store \
+                   luci-app-quickstart luci-app-zerotier luci-app-lucky \
+                   kmod-oaf appfilter luci-app-oaf dockerd luci-app-dockerman; do
+            if grep -q "^$p " "$M"; then echo "  OK   $p"; else echo "  MISS $p"; MISS=1; fi
+          done
+          echo "manifest packages: $(wc -l < "$M")"
+          [ $MISS -eq 0 ] || { echo "ERROR: required packages missing"; exit 1; }
 
       - name: Publish release
         uses: softprops/action-gh-release@v2

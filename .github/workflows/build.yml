@@ -72,6 +72,11 @@ jobs:
           sed -i 's/^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_/# &/' .config
           printf 'CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_supergateway_s20p=y\n' >> .config
           printf 'CONFIG_TARGET_DEVICE_PACKAGES_mediatek_filogic_DEVICE_supergateway_s20p=""\n' >> .config
+          # base defconfig is lean (253 pkgs, no docker). the official release also
+          # layers the app set (74 pkgs: passwall / store / quickstart / dockerman ...)
+          curl -fsSL -o /tmp/app.config \
+            https://raw.githubusercontent.com/yhlh9982/Actions-OpenWrt-MT798X/main/mt798X-app.config
+          cat /tmp/app.config >> .config
           printf 'CONFIG_PACKAGE_lucky=y\n' >> .config
           printf 'CONFIG_PACKAGE_luci-app-lucky=y\n' >> .config
           if [ "${{ inputs.mode }}" = "full" ]; then
@@ -87,6 +92,8 @@ jobs:
           grep -E '^CONFIG_PACKAGE_(lucky|luci-app-lucky|kmod-oaf|appfilter|luci-app-oaf)' .config || echo "  NONE ENABLED"
           echo "=== total =y ==="
           grep -c '=y$' .config
+          echo "=== docker/luci 检查 ==="
+          grep -E '^CONFIG_PACKAGE_(docker|dockerd|luci-app-dockerman|luci-app-store)=' .config || echo "  docker/store NOT enabled"
 
       - name: Inject 30dBm EEPROM
         working-directory: build/openwrt

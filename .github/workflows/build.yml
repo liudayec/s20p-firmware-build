@@ -67,6 +67,11 @@ jobs:
         working-directory: build/openwrt
         run: |
           cp defconfig/mt7986-ax6000.config .config
+          # that defconfig selects gl-mt6000 / re-cp-03 / xdr6086 / xdr6088 / ax6000,
+          # NOT supergateway_s20p. deselect all, then pick only S20P.
+          sed -i 's/^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_/# &/' .config
+          printf 'CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_supergateway_s20p=y\n' >> .config
+          printf 'CONFIG_TARGET_DEVICE_PACKAGES_mediatek_filogic_DEVICE_supergateway_s20p=""\n' >> .config
           printf 'CONFIG_PACKAGE_lucky=y\n' >> .config
           printf 'CONFIG_PACKAGE_luci-app-lucky=y\n' >> .config
           if [ "${{ inputs.mode }}" = "full" ]; then
@@ -104,6 +109,9 @@ jobs:
         run: |
           find bin/targets -name '*sysupgrade.bin' -exec ls -lh {} \; || true
           find bin/targets -name '*.manifest' -exec ls -lh {} \; || true
+          echo "=== must contain supergateway_s20p ==="
+          ls bin/targets/mediatek/filogic/*supergateway_s20p*sysupgrade.bin || {
+            echo "ERROR: no S20P image was produced"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()

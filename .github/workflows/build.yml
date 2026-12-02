@@ -74,7 +74,11 @@ jobs:
           sed -i 's/^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_/# &/' .config
           printf 'CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_supergateway_s20p=y\n' >> .config
           printf 'CONFIG_TARGET_DEVICE_PACKAGES_mediatek_filogic_DEVICE_supergateway_s20p=""\n' >> .config
-          # ONLY the agreed 41-package list below. nothing else is added.
+          # baseline of release 24.10-clx-s20p-...-20261107 = defconfig + this app layer
+          curl -fsSL -o /tmp/app.config \
+            https://raw.githubusercontent.com/yhlh9982/Actions-OpenWrt-MT798X/main/mt798X-app.config
+          cat /tmp/app.config >> .config
+          # the confirmed 45-package list
           cat ../extra-packages.config >> .config
           echo "=== plugin list applied ==="
           grep -c '^CONFIG_PACKAGE' ../extra-packages.config

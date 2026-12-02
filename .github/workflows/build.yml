@@ -17,6 +17,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 330
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout build repo
@@ -108,6 +110,22 @@ jobs:
           echo "=== must contain supergateway_s20p ==="
           ls bin/targets/mediatek/filogic/*supergateway_s20p*sysupgrade.bin || {
             echo "ERROR: no S20P image was produced"; exit 1; }
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: s20p-${{ github.run_number }}
+          name: S20P ${{ github.run_number }}
+          body: |
+            base    : 24.10 / kernel 6.6.161 / mt_wifi
+            plugins : agreed 41-package list (lucky / oaf / zerotier / docker / store ...)
+            wireless: 30dBm EEPROM bundled in files/lib/firmware
+          files: |
+            build/openwrt/bin/targets/mediatek/filogic/*supergateway_s20p*sysupgrade.bin
+            build/openwrt/bin/targets/mediatek/filogic/*.manifest
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
 
       - uses: actions/upload-artifact@v4
         if: always()

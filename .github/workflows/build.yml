@@ -105,13 +105,15 @@ jobs:
           echo "=== docker/luci check ==="
           grep -E '^CONFIG_PACKAGE_(docker|dockerd|luci-app-dockerman|luci-app-store)=' .config || echo "  docker/store NOT enabled"
 
-      - name: Inject 30dBm EEPROM
+      - name: Inject overlay (30dBm EEPROM + quickstart css patch)
         working-directory: build/openwrt
-        if: inputs.include_30dbm
         run: |
-          mkdir -p files/lib/firmware
-          cp ../overlay/lib/firmware/MT7986_iPAiLNA_EEPROM_AX6000.bin files/lib/firmware/
-          md5sum files/lib/firmware/MT7986_iPAiLNA_EEPROM_AX6000.bin
+          mkdir -p files
+          cp -r ../overlay/. files/
+          chmod +x files/etc/uci-defaults/* 2>/dev/null || true
+          echo "=== overlay files ==="
+          find files -type f | sed 's/^/  /'
+          md5sum files/lib/firmware/MT7986_iPAiLNA_EEPROM_AX6000.bin 2>/dev/null || true
 
       - name: Download sources
         working-directory: build/openwrt

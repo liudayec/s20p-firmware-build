@@ -1,0 +1,22 @@
+#!/bin/sh
+# Hide the hardcoded "iStoreOS website" link on the QuickStart home page.
+# The link lives in /www/luci-static/quickstart/app.js; we only override CSS,
+# so iStore / package install / everything else keeps working.
+
+CSS=/www/luci-static/quickstart/style.css
+MARK="hide-istoreos-link"
+
+if [ -f "$CSS" ] && ! grep -q "$MARK" "$CSS"; then
+    cat >> "$CSS" <<'EOF'
+
+/* hide-istoreos-link: added by firmware overlay */
+.home-top-actions > a[href="https://www.istoreos.com/"] {
+    display: none !important;
+}
+a[href="https://www.istoreos.com/"] {
+    display: none !important;
+}
+EOF
+fi
+
+exit 0

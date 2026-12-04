@@ -58,10 +58,6 @@ jobs:
         run: |
           printf 'src-git lucky666 https://github.com/gdy666/luci-app-lucky.git;main\n' >> feeds.conf.default
           printf 'src-git oaf https://github.com/destan19/OpenAppFilter.git;master\n' >> feeds.conf.default
-          printf 'src-git istore https://github.com/linkease/istore.git;main\n' >> feeds.conf.default
-          printf 'src-git aurora https://github.com/eamonxg/luci-theme-aurora.git;master\n' >> feeds.conf.default
-          printf 'src-git kenzok8 https://github.com/kenzok8/openwrt-packages.git;master\n' >> feeds.conf.default
-          printf 'src-git daede https://github.com/kenzok8/openwrt-daede.git;main\n' >> feeds.conf.default
           # standard feeds MUST be fully updated (luci/packages/...), otherwise
           # default-settings cannot resolve "luci" and opkg install fails with 255
           ./scripts/feeds update -a || true

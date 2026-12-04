@@ -61,14 +61,14 @@ jobs:
           printf 'src-git istore https://github.com/linkease/istore.git;main\n' >> feeds.conf.default
           printf 'src-git aurora https://github.com/eamonxg/luci-theme-aurora.git;master\n' >> feeds.conf.default
           printf 'src-git kenzok8 https://github.com/kenzok8/openwrt-packages.git;master\n' >> feeds.conf.default
+          printf 'src-git daede https://github.com/kenzok8/openwrt-daede.git;main\n' >> feeds.conf.default
           # standard feeds MUST be fully updated (luci/packages/...), otherwise
           # default-settings cannot resolve "luci" and opkg install fails with 255
           ./scripts/feeds update -a || true
           # install only the packages we actually need (NOT -a: that pulls the
           # whole kenzok8 world into the build and breaks on libxcrypt)
           for p in luci-app-lucky luci-app-oaf oaf open-app-filter \
-                   luci-app-store istoreenhance luci-theme-aurora luci-app-aurora-config \
-                   luci-app-daede luci-app-authshield luci-app-quickstart; do
+                   luci-app-store istoreenhance aurora luci-app-daede luci-app-quickstart; do
             ./scripts/feeds install "$p" 2>/dev/null && echo "installed $p" || echo "NOT FOUND $p"
           done
           echo "=== feeds dirs ==="
@@ -94,8 +94,8 @@ jobs:
           make defconfig
           echo "=== preflight: the 5 third-party packages must be selected ==="
           PF=0
-          for p in luci-app-daede luci-theme-aurora luci-app-authshield \
-                   luci-app-store luci-app-quickstart luci-app-aurora-config; do
+          for p in luci-app-daede aurora luci-app-store luci-app-quickstart \
+                   luci-app-openclash luci-app-passwall; do
             if grep -q "^CONFIG_PACKAGE_$p=y" .config; then echo "  SELECTED $p"
             else echo "  MISSING  $p"; PF=1; fi
           done
@@ -134,10 +134,10 @@ jobs:
           echo "=== required packages must all be in manifest ==="
           M=$(ls bin/targets/mediatek/filogic/*.manifest | head -1)
           MISS=0
-          for p in luci-app-openclash luci-app-passwall luci-app-daede \
-                   luci-theme-aurora luci-app-authshield luci-app-store \
-                   luci-app-quickstart luci-app-zerotier luci-app-lucky \
-                   kmod-oaf appfilter luci-app-oaf dockerd luci-app-dockerman; do
+          for p in luci-app-openclash luci-app-passwall luci-app-daede aurora \
+                   luci-app-store luci-app-quickstart luci-app-zerotier \
+                   luci-app-lucky kmod-oaf appfilter luci-app-oaf \
+                   dockerd luci-app-dockerman; do
             if grep -q "^$p " "$M"; then echo "  OK   $p"; else echo "  MISS $p"; MISS=1; fi
           done
           echo "manifest packages: $(wc -l < "$M")"

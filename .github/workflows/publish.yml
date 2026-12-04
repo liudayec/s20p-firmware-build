@@ -1,0 +1,47 @@
+name: Publish existing build
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'source run id (artifact from that run)'
+        required: true
+        default: '46914523083'
+      tag:
+        description: 'release tag'
+        required: true
+        default: 's20p-14'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download artifact from source run
+        uses: actions/download-artifact@v4
+        with:
+          name: s20p-full
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: out
+
+      - name: Show files
+        run: find out -type f -exec ls -lh {} \;
+
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: S20P ${{ inputs.tag }}
+          body: |
+            base    : 24.10 / kernel 6.6.161 / mt_wifi
+            plugins : release app layer + confirmed 45-package list
+            wireless: 30dBm EEPROM bundled
+            note    : luci-app-daede / aurora / authshield / store / quickstart not included
+                      (they live in third-party feeds not added to this build)
+          files: |
+            out/bin/targets/mediatek/filogic/*supergateway_s20p*sysupgrade.bin
+            out/bin/targets/mediatek/filogic/*.manifest
+          fail_on_unmatched_files: true

@@ -1,0 +1,56 @@
+name: Diag feeds
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout firmware tree
+        uses: actions/checkout@v4
+        with:
+          repository: Yuzhii0718/immortalwrt-mt798x-6.6-padavanonly
+          ref: openwrt-24.10-6.6
+          path: openwrt
+
+      - name: Add feeds
+        working-directory: openwrt
+        run: |
+          printf 'src-git lucky666 https://github.com/gdy666/luci-app-lucky.git;main\n' >> feeds.conf.default
+          printf 'src-git oaf https://github.com/destan19/OpenAppFilter.git;master\n' >> feeds.conf.default
+          printf 'src-git istore https://github.com/linkease/istore.git;main\n' >> feeds.conf.default
+          printf 'src-git aurora https://github.com/eamonxg/luci-theme-aurora.git;master\n' >> feeds.conf.default
+          printf 'src-git kenzok8 https://github.com/kenzok8/openwrt-packages.git;master\n' >> feeds.conf.default
+          ./scripts/feeds update -a || true
+
+      - name: Inspect aurora repo layout
+        working-directory: openwrt
+        run: |
+          echo "=== feeds/aurora 顶层 ==="
+          ls -la feeds/aurora 2>/dev/null | head -30
+          echo "=== 有无 Makefile ==="
+          find feeds/aurora -maxdepth 2 -name Makefile 2>/dev/null | head -20
+
+      - name: Search package names
+        working-directory: openwrt
+        run: |
+          echo "=== daede ==="
+          ./scripts/feeds list -n 2>/dev/null | grep -i 'daed' || echo "  none"
+          echo "=== aurora ==="
+          ./scripts/feeds list -n 2>/dev/null | grep -i 'aurora' || echo "  none"
+          echo "=== auth ==="
+          ./scripts/feeds list -n 2>/dev/null | grep -i 'auth' || echo "  none"
+          echo "=== store / quickstart ==="
+          ./scripts/feeds list -n 2>/dev/null | grep -iE 'store|quickstart|istore' || echo "  none"
+
+      - name: Try install and show result
+        working-directory: openwrt
+        run: |
+          for p in luci-app-daede luci-app-daed luci-theme-aurora luci-app-aurora-config luci-app-authshield authshield; do
+            echo "--- $p ---"
+            ./scripts/feeds install "$p" 2>&1 | tail -3
+          done
+          echo "=== package/feeds 下实际有什么 ==="
+          ls package/feeds/*/ 2>/dev/null | head -60
